@@ -137,7 +137,10 @@ export const markLoanAsPaid = async (req, res) => {
 
     const loan = loans[0];
 
-    // ✅ Insert into sales table
+    // ✅ Local date fix — avoids UTC shifting to next day in Ethiopia (UTC+3)
+    const now = new Date();
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
     await db.query(
       `INSERT INTO sales (item_name, quantity_sold, selling_price, notes, sale_date)
        VALUES (?, ?, ?, ?, ?)`,
@@ -146,11 +149,10 @@ export const markLoanAsPaid = async (req, res) => {
         loan.quantity,
         loan.amount,
         `Loan repayment — ${loan.customer_name} (${loan.customer_phone})`,
-        new Date().toISOString().slice(0, 10),
+        localDate,
       ]
     );
 
-    // ✅ Mark as paid
     await db.query("UPDATE loan SET status='paid' WHERE id=?", [id]);
 
     res.status(200).json({ message: "✅ Loan marked as paid and recorded as sale!" });

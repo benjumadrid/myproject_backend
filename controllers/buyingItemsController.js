@@ -1,6 +1,5 @@
 import db from "../db.js";
 
-// ✅ Get all items
 export const getAllItems = async (req, res) => {
   try {
     const [rows] = await db.query("SELECT * FROM buying_items ORDER BY id DESC");
@@ -11,7 +10,6 @@ export const getAllItems = async (req, res) => {
   }
 };
 
-// ✅ Get items by name (search)
 export const getItemsByName = async (req, res) => {
   try {
     const search = req.query.name || "";
@@ -26,7 +24,6 @@ export const getItemsByName = async (req, res) => {
   }
 };
 
-// ✅ Create new buying item
 export const createItem = async (req, res) => {
   try {
     const {
@@ -34,8 +31,8 @@ export const createItem = async (req, res) => {
       measurement_type = "pocket",
       quantity,
       unit_per_pocket,
-      price_per_unit, // ✅ price per unit/kg from frontend
-      price,          // ✅ total price (qty × price_per_unit), calculated by frontend
+      price_per_unit,
+      price,
       taxi_fee,
       notes,
       purchased_date,
@@ -44,12 +41,12 @@ export const createItem = async (req, res) => {
     const qty = parseFloat(quantity) || 0;
     const perUnit = parseFloat(price_per_unit) || 0;
     const taxi = parseFloat(taxi_fee) || 0;
+    const total_price = qty * perUnit + taxi;
 
-    // ✅ total = qty × perUnit + taxi
-    const total_price = (qty * perUnit) + taxi;
-
-    const unitPocket = measurement_type === "kg" ? 1 : (parseFloat(unit_per_pocket) || 1);
-    const stock_units = measurement_type === "kg" ? qty : qty * unitPocket;
+    // ✅ piece and kg both track stock directly as qty, no unit_per_pocket multiplication
+    const isSimple = measurement_type === "kg" || measurement_type === "piece";
+    const unitPocket = isSimple ? 1 : parseFloat(unit_per_pocket) || 1;
+    const stock_units = isSimple ? qty : qty * unitPocket;
 
     const [result] = await db.query(
       `INSERT INTO buying_items
@@ -62,9 +59,9 @@ export const createItem = async (req, res) => {
         qty,
         unitPocket,
         stock_units,
-        perUnit,      // ✅ save price_per_unit into price column
+        perUnit,
         taxi,
-        total_price,  // ✅ qty × perUnit + taxi
+        total_price,
         notes || "",
         purchased_date,
       ]
@@ -86,7 +83,6 @@ export const createItem = async (req, res) => {
   }
 };
 
-// ✅ Update buying item
 export const updateItem = async (req, res) => {
   try {
     const { id } = req.params;
@@ -95,7 +91,7 @@ export const updateItem = async (req, res) => {
       measurement_type = "pocket",
       quantity,
       unit_per_pocket,
-      price_per_unit, // ✅
+      price_per_unit,
       taxi_fee,
       notes,
     } = req.body;
@@ -103,12 +99,12 @@ export const updateItem = async (req, res) => {
     const qty = parseFloat(quantity) || 0;
     const perUnit = parseFloat(price_per_unit) || 0;
     const taxi = parseFloat(taxi_fee) || 0;
+    const total_price = qty * perUnit + taxi;
 
-    // ✅ total = qty × perUnit + taxi
-    const total_price = (qty * perUnit) + taxi;
-
-    const unitPocket = measurement_type === "kg" ? 1 : (parseFloat(unit_per_pocket) || 1);
-    const stock_units = measurement_type === "kg" ? qty : qty * unitPocket;
+    // ✅ same fix here
+    const isSimple = measurement_type === "kg" || measurement_type === "piece";
+    const unitPocket = isSimple ? 1 : parseFloat(unit_per_pocket) || 1;
+    const stock_units = isSimple ? qty : qty * unitPocket;
 
     const [result] = await db.query(
       `UPDATE buying_items 
@@ -120,9 +116,9 @@ export const updateItem = async (req, res) => {
         qty,
         unitPocket,
         stock_units,
-        perUnit,      // ✅ save price_per_unit into price column
+        perUnit,
         taxi,
-        total_price,  // ✅ qty × perUnit + taxi
+        total_price,
         notes || "",
         id,
       ]
@@ -145,7 +141,6 @@ export const updateItem = async (req, res) => {
   }
 };
 
-// ✅ Delete buying item
 export const deleteItem = async (req, res) => {
   try {
     const { id } = req.params;
